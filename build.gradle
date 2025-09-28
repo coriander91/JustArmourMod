@@ -1,80 +1,80 @@
 plugins {
-	id 'fabric-loom' version "${loom_version}"
-	id 'maven-publish'
+    id 'fabric-loom' version "${loom_version}"
+    id 'maven-publish'
 }
 
 version = project.mod_version
 group = project.maven_group
 
 base {
-	archivesName = project.archives_base_name
+    archivesName = project.archives_base_name
 }
 
 repositories {
-	// TerraformersMC for Mod Menu
-	maven { url "https://maven.terraformersmc.com/" }
-	// Shedaniel for Cloth Config
-	maven { url "https://maven.shedaniel.me/" }
+    mavenCentral()                                      // Standard Maven repo
+    maven { url 'https://maven.fabricmc.net/' }         // Fabric Loader & Fabric API
+    maven { url 'https://maven.terraformersmc.com/' }  // ModMenu
+    maven { url 'https://maven.shedaniel.me/' }        // Cloth Config
 }
 
 loom {
-	splitEnvironmentSourceSets()
+    splitEnvironmentSourceSets()
 
-	mods {
-		justarmour {
-			// Loom auto handles main & client source sets
-		}
-	}
+    mods {
+        "justarmour" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
 }
 
 dependencies {
-	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings "net.fabricmc:yarn:${project.yarn_mappings}:v2"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-	// Cloth Config (API so other mods can use it)
-	modApi "me.shedaniel.cloth:cloth-config-fabric:15.0.140"
-	include "me.shedaniel.cloth:cloth-config-fabric:15.0.140"
+    // Correct Fabric API version for 1.21.5
+    modImplementation "net.fabricmc.fabric-api:fabric-api:0.128.2+1.21.5"
 
-	// Mod Menu
-	modImplementation "com.terraformersmc:modmenu:11.0.3"
+    // Cloth Config (1.21.5+ compatible)
+    modImplementation "me.shedaniel.cloth:cloth-config-fabric:18.0.145"
+
+    // ModMenu (1.21.5+ compatible)
+    modImplementation "com.terraformersmc:modmenu:14.0.0-rc.2"
 }
 
 processResources {
-	inputs.property "version", project.version
+    inputs.property "version", project.version
 
-	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
-	}
+    filesMatching("fabric.mod.json") {
+        expand "version": inputs.properties.version
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+    it.options.release = 21
 }
 
 java {
-	withSourcesJar()
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 jar {
-	inputs.property "archivesName", project.base.archivesName
+    inputs.property "archivesName", project.base.archivesName
 
-	from("LICENSE") {
-		rename { "${it}_${inputs.properties.archivesName}" }
-	}
+    from("LICENSE") {
+        rename { "${it}_${inputs.properties.archivesName}" }
+    }
 }
 
 publishing {
-	publications {
-		create("mavenJava", MavenPublication) {
-			artifactId = project.archives_base_name
-			from components.java
-		}
-	}
-	repositories {
-		// Add repositories to publish to here if needed
-	}
+    publications {
+        create("mavenJava", MavenPublication) {
+            artifactId = project.archives_base_name
+            from components.java
+        }
+    }
 }

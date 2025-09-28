@@ -3,6 +3,7 @@ package com.coriander.justarmour;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.text.Text;
+import net.minecraft.client.MinecraftClient;
 
 public class HudEditorScreen extends Screen {
     private int dragOffsetX, dragOffsetY;
@@ -16,10 +17,15 @@ public class HudEditorScreen extends Screen {
     public void render(DrawContext context, int mouseX, int mouseY, float delta) {
         super.render(context, mouseX, mouseY, delta);
 
-        // Render the armor HUD at draggable position
+        MinecraftClient client = MinecraftClient.getInstance();
+        if (client.player == null || client.textRenderer == null) return;
+
+        // Clamp HUD position
+        JustArmourClient.config.hudX = Math.max(0, Math.min(JustArmourClient.config.hudX, client.getWindow().getScaledWidth() - 20));
+        JustArmourClient.config.hudY = Math.max(0, Math.min(JustArmourClient.config.hudY, client.getWindow().getScaledHeight() - 20));
+
         JustArmourClient.renderArmorHUD(context, JustArmourClient.config.hudX, JustArmourClient.config.hudY);
 
-        // Draw info text
         context.drawText(this.textRenderer, "Drag to move the HUD. Press ESC to save.", 10, 10, 0xFFFFFF, true);
     }
 
@@ -30,17 +36,15 @@ public class HudEditorScreen extends Screen {
             int hudY = JustArmourClient.config.hudY;
             int slotSize = 16;
             int totalSlots = 4;
-            int totalHeight = slotSize * totalSlots;
             int topY = hudY - slotSize * (totalSlots - 1);
-            int bottomY = hudY + 1; // padding
+            int bottomY = hudY + 1;
 
             int hitboxXStart, hitboxXEnd;
-
             if (JustArmourClient.config.durabilityOnRight) {
-                hitboxXStart = hudX - 10; // left of icon
-                hitboxXEnd = hudX + slotSize + 20; // icon + text width
+                hitboxXStart = hudX - 10;
+                hitboxXEnd = hudX + slotSize + 20;
             } else {
-                hitboxXStart = hudX - 20; // enough for left text
+                hitboxXStart = hudX - 20;
                 hitboxXEnd = hudX + slotSize + 2;
             }
 

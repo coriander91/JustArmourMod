@@ -25,7 +25,7 @@ public class JustArmourConfigScreen {
                 })
                 .build());
 
-        // Durability text side toggle
+        // Durability text position toggle
         general.addEntry(entryBuilder.startBooleanToggle(Text.of("Durability Text on Right"), JustArmourClient.config.durabilityOnRight)
                 .setDefaultValue(true)
                 .setSaveConsumer(newValue -> {
@@ -34,7 +34,7 @@ public class JustArmourConfigScreen {
                 })
                 .build());
 
-        // Durability warning toggle
+        // Durability warning toggle (added back)
         general.addEntry(entryBuilder.startBooleanToggle(Text.of("Enable Durability Warning"), JustArmourClient.config.warningEnabled)
                 .setDefaultValue(true)
                 .setSaveConsumer(newValue -> {
@@ -43,7 +43,7 @@ public class JustArmourConfigScreen {
                 })
                 .build());
 
-        // Warning threshold int field
+        // Warning threshold int field (added back)
         general.addEntry(entryBuilder.startIntField(Text.of("Durability Warning Threshold"), JustArmourClient.config.warningThreshold)
                 .setDefaultValue(40)
                 .setMin(1)

@@ -12,6 +12,8 @@ import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
 import net.minecraft.item.ItemStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.player.PlayerEntity;
 import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
@@ -25,7 +27,6 @@ public class JustArmourClient implements ClientModInitializer {
     private static final Gson gson = new GsonBuilder().setPrettyPrinting().create();
     private static final File configFile = new File(MinecraftClient.getInstance().runDirectory, "config/justarmour_config.json");
 
-    // Keybinds
     private static KeyBinding toggleHudKeybind;
     private static KeyBinding openHudEditorKeybind;
 
@@ -33,8 +34,9 @@ public class JustArmourClient implements ClientModInitializer {
     public void onInitializeClient() {
         loadConfig();
 
+        // HUD callback
         HudRenderCallback.EVENT.register((context, delta) -> {
-            if (config.hudEnabled) {
+            if (config.hudEnabled && MinecraftClient.getInstance().player != null) {
                 renderArmorHUD(context, config.hudX, config.hudY);
             }
         });
@@ -43,7 +45,6 @@ public class JustArmourClient implements ClientModInitializer {
     }
 
     private void registerKeybinds() {
-        // Toggle HUD keybind (G)
         toggleHudKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "justarmourtoggleKey",
                 InputUtil.Type.KEYSYM,
@@ -51,7 +52,6 @@ public class JustArmourClient implements ClientModInitializer {
                 "justarmour"
         ));
 
-        // HUD Editor keybind (J)
         openHudEditorKeybind = KeyBindingHelper.registerKeyBinding(new KeyBinding(
                 "justarmourhudEditorKey",
                 InputUtil.Type.KEYSYM,
@@ -60,18 +60,14 @@ public class JustArmourClient implements ClientModInitializer {
         ));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            // Toggle HUD
             while (toggleHudKeybind.wasPressed()) {
-                config.hudEnabled = !config.hudEnabled;
-                saveConfig();
-
                 if (client.player != null) {
-                    String message = "Armor HUD " + (config.hudEnabled ? "on" : "off");
-                    client.player.sendMessage(Text.literal(message), false);
+                    config.hudEnabled = !config.hudEnabled;
+                    saveConfig();
+                    client.player.sendMessage(Text.literal("Armor HUD " + (config.hudEnabled ? "on" : "off")), false);
                 }
             }
 
-            // Open HUD Editor
             while (openHudEditorKeybind.wasPressed()) {
                 if (client.player != null) {
                     client.setScreen(new HudEditorScreen());
@@ -80,64 +76,53 @@ public class JustArmourClient implements ClientModInitializer {
         });
     }
 
-    // Updated render method with warning symbol
     public static void renderArmorHUD(DrawContext context, int baseX, int baseY) {
         MinecraftClient client = MinecraftClient.getInstance();
-        if (client.player == null || client.options.hudHidden) return;
+        PlayerEntity player = client.player;
+        if (player == null || client.textRenderer == null || client.options.hudHidden) return;
 
-        int x = baseX;
-        int y = baseY;
+        int x = Math.max(0, Math.min(baseX, client.getWindow().getScaledWidth() - 20));
+        int y = Math.max(0, Math.min(baseY, client.getWindow().getScaledHeight() - 20));
+
+        ItemStack[] armorStacks = new ItemStack[4];
+        armorStacks[0] = player.getEquippedStack(EquipmentSlot.FEET);
+        armorStacks[1] = player.getEquippedStack(EquipmentSlot.LEGS);
+        armorStacks[2] = player.getEquippedStack(EquipmentSlot.CHEST);
+        armorStacks[3] = player.getEquippedStack(EquipmentSlot.HEAD);
 
         for (int i = 0; i < 4; i++) {
-            ItemStack stack = client.player.getInventory().armor.get(i);
+            ItemStack stack = armorStacks[i];
             if (!stack.isEmpty()) {
                 int iconX = config.durabilityOnRight ? x - 10 : x + 10;
                 context.drawItem(stack, iconX, y);
 
                 int durability = stack.getMaxDamage() - stack.getDamage();
-                int max = stack.getMaxDamage();
-                int color;
-
-                if (durability == max) {
-                    color = 0x55FF55;
-                } else if (durability == max - 1) {
-                    color = 0xFFFFFF;
-                } else if (durability <= 71) {
-                    color = 0xFF5555;
-                } else if (durability <= 149) {
-                    color = 0xFFA500;
-                } else if (durability <= 281) {
-                    color = 0xFFFF55;
-                } else {
-                    color = 0xFFFFFF;
-                }
+                int color = getDurabilityColor(durability, stack.getMaxDamage());
 
                 String text = String.valueOf(durability);
                 int textWidth = client.textRenderer.getWidth(text);
+                int textX = config.durabilityOnRight ? x + 10 : x - textWidth + 6;
 
-                int textX;
-                if (config.durabilityOnRight) {
-                    textX = x + 10;
-                } else {
-                    textX = x - textWidth + 6;
-                }
                 context.drawText(client.textRenderer, text, textX, y + 4, color, true);
 
-                // ⚠ warning symbol if enabled + durability under threshold
                 if (config.warningEnabled && durability <= config.warningThreshold) {
                     String warning = "⚠";
-                    int warnX;
-                    if (config.durabilityOnRight) {
-                        warnX = textX + textWidth + 6; // right side
-                    } else {
-                        warnX = textX - 12; // left side
-                    }
+                    int warnX = config.durabilityOnRight ? textX + textWidth + 6 : textX - 12;
                     context.drawText(client.textRenderer, warning, warnX, y + 4, 0xFF0000, true);
                 }
 
                 y -= 16;
             }
         }
+    }
+
+    private static int getDurabilityColor(int durability, int max) {
+        if (durability == max) return 0x55FF55;
+        if (durability == max - 1) return 0xFFFFFF;
+        if (durability <= 71) return 0xFF5555;
+        if (durability <= 149) return 0xFFA500;
+        if (durability <= 281) return 0xFFFF55;
+        return 0xFFFFFF;
     }
 
     public static void loadConfig() {

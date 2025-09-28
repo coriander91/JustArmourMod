@@ -6,8 +6,7 @@ public class JustArmourConfigData {
     public int warningThreshold = 40; // default 40
     public boolean warningEnabled = true;
 
-
-    // New: HUD position (default bottom-right)
-    public int hudX = 200; // you can tweak defaults
+    // HUD position (default bottom-right-ish)
+    public int hudX = 200;
     public int hudY = 200;
 }
